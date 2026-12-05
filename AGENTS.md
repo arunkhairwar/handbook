@@ -4,6 +4,25 @@
 
 **SiteKhata** is a React Native mobile app (Expo Router + NativeWind) for construction site management. It handles clients, sites, workers, and payments for site contractors.
 
+The REST API is a **separate repo** at `../backend` (Express 5 + Prisma 7 + PostgreSQL).
+
+---
+
+## 0. Read the Docs First (mandatory)
+
+Before changing **anything**, open **`docs/README.md`**. It's the docs index, with the mandatory reading order and a task → doc cheat sheet.
+
+| Doc | Purpose |
+|---|---|
+| `docs/README.md` | **Start here.** Reading order + which doc to read for which task |
+| `docs/ARCHITECTURE.md` | Stack, layout, data flow, auth flow, navigation |
+| `docs/DECISIONS.md` | Conventions you must follow, and why |
+| `docs/CODEBASE_MAP.md` | Where every screen, component, hook, service, type, and schema lives |
+| `docs/COMPONENTS.md` | Reusable UI primitives |
+| `docs/UTILITIES.md` | Hooks, services, storage, helpers |
+| `docs/API_CONTRACT.md` | App ↔ backend endpoint table + **known mismatches** |
+| `docs/BACKEND.md` | The `../backend` repo: modules, pipeline, data model, conventions |
+
 ---
 
 ## Core Rules for AI Agents
@@ -16,6 +35,7 @@
 - Check `src/types/` for existing TypeScript types.
 - Check `src/schema/` for existing Zod validation schemas.
 - Check `src/routes/app.routes.ts` for existing route constants.
+- Check `docs/API_CONTRACT.md` and the backend route file before calling or adding any endpoint.
 
 ### 2. Prefer Reuse → Extend → Create
 1. **Reuse** an existing component, hook, or service if it covers the need.
@@ -31,6 +51,12 @@
 - New screens → add under `app/(home)/` or `app/(auth)/` following file-based routing.
 - New reusable UI → add to `src/components/ui/`.
 - New feature-scoped components → add to `src/components/<feature>/`.
+
+### 3a. Respect the Backend Contract
+- The app talks only to `../backend` through `ENDPOINTS`. **An entry in `ENDPOINTS` doesn't prove the backend implements it.** Verify in `../backend/src/modules/<domain>/<domain>.route.ts`.
+- Request field names must match the backend Zod schema exactly. Unknown keys are silently stripped.
+- If a feature needs a backend change, say so. Edit `../backend` only when the task explicitly includes backend work, and follow `docs/BACKEND.md` conventions there.
+- Changed or added an endpoint? Update `docs/API_CONTRACT.md`.
 
 ### 4. Avoid Duplicates
 - Do not create a second axios instance — always use `src/api/axios.instance.ts`.
@@ -69,6 +95,14 @@ When you add a major new feature, service, hook, or component, update the releva
 - `docs/COMPONENTS.md` — if a new reusable component is added.
 - `docs/UTILITIES.md` — if a new hook, service, or utility is added.
 - `docs/DECISIONS.md` — if a new architectural decision or convention is established.
+- `docs/API_CONTRACT.md` — if an endpoint is added or changed, or a mismatch is fixed.
+- `docs/BACKEND.md` — if you change or learn something about `../backend`.
+
+---
+
+## Verify Before Finishing
+- `npm run typecheck` (tsc --noEmit) and `npm run lint` must pass.
+- There is no test suite. If you can't run the app, say so rather than claiming a UI change works.
 
 ---
 
@@ -92,5 +126,12 @@ When you add a major new feature, service, hook, or component, update the releva
 | Feature components | `src/components/<feature>/` |
 | Screen files | `app/(home)/`, `app/(auth)/` |
 | Toast components/config | `src/toast/` |
+| Form inputs (Text/Phone) | `src/components/input/` |
+| Workforce atom (persisted) | `src/atoms/workforce.atom.ts` |
+| User profile hooks | `src/hooks/useUser.ts` |
+| Workforce hooks | `src/hooks/useWorkforce.ts`, `src/hooks/useWorkforceRequest.ts` |
+| App ↔ API contract | `docs/API_CONTRACT.md` |
+| Backend source | `../backend/src/modules/` (routes: `*.route.ts`; DI: `src/container.ts`) |
+| Database schema | `../backend/prisma/models/**/*.prisma` |
 
-See `docs/` for detailed architecture and component reference.
+**Start every task at `docs/README.md`.**

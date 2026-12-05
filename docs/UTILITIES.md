@@ -2,6 +2,8 @@
 
 Reusable logic layers. Always check here before writing new data-fetching or utility code.
 
+> Part of the docs index: see `docs/README.md`. Before wiring a hook to an endpoint, confirm the endpoint exists in `docs/API_CONTRACT.md`.
+
 ---
 
 ## Hooks (`src/hooks/`)
@@ -68,8 +70,38 @@ Uses Jotai `clientAtom` for state + manual loading. Older pattern — prefer Tan
 
 ### Worker Hook — `src/hooks/useWorker.ts`
 
-#### `useSearchWorkers(query)`
-Infinite query for searching workers by query string.
+#### `useSearchWorkers(query, enabled?)`
+Infinite query for searching workers (`q`, `mobile`, `name`, `address`).
+
+#### `useGetWorkerById(id)`
+Query for a single worker's full profile.
+
+---
+
+### Workforce Hooks: `src/hooks/useWorkforce.ts`
+
+| Hook | Kind | Query key / invalidates |
+|---|---|---|
+| `useCreateWorkforce()` | mutation | invalidates `["my-workforce"]`, `["workforce-workers"]`. Backend allows one workforce per user (403) |
+| `useMyWorkforce(enabled?)` | query | `["my-workforce"]` |
+| `useWorkforceWorkers(workforceId)` | query | `["workforce-workers", workforceId]` |
+
+### Workforce Request Hooks: `src/hooks/useWorkforceRequest.ts`
+
+| Hook | Kind | Notes |
+|---|---|---|
+| `useSentWorkforceRequests(enabled?)` | query | outgoing requests |
+| `useIncomingWorkforceRequests(enabled?)` | query | incoming requests |
+| `useSendWorkforceRequest()` | mutation | `{ receiverId, workforceId }`. Invalidates sent list |
+| `useUpdateWorkforceRequestStatus()` | mutation | `{ requestId, status, reason? }`. Invalidates `["workforce-requests"]`, workers, my-workforce |
+| `useCancelWorkforceRequest()` | mutation | `requestId`. Invalidates sent list |
+
+### User Hooks: `src/hooks/useUser.ts`
+
+| Hook | Notes |
+|---|---|
+| `useUpdateUserProfile()` | `PATCH /users/me`. Writes the result into `userAtom` |
+| `useUpdateWorkAvailability()` | Optimistic toggle of `profile.availableForWork` in `userAtom`; rolls back on error |
 
 ---
 
@@ -115,6 +147,17 @@ Standard CRUD: `createClient`, `getAllClients`, `getClientById`, `updateClient`,
 |---|---|
 | `searchWorker({ query })` | Search workers by query string |
 
+### `userService` — `src/services/user.service.ts`
+`updateProfile(data)`, `updateWorkAvailability(bool)`. Both call `PATCH /users/me`.
+
+### `workforceService` — `src/services/workforce.service.ts` (default export)
+`createWorkforce(data)`, `getMyWorkforce()`, `getWorkforceWorkers(workforceId)`. These return the unwrapped `response.data.data`.
+
+### `workforceRequestService` — `src/services/workforce-request.service.ts` (default export)
+`sendRequest`, `getSentRequests`, `getIncomingRequests`, `updateRequestStatus`, `cancelRequest`. These return the unwrapped `response.data.data`.
+
+> Note the two return styles: older services (`auth`, `client`, `site`, `user`) return the full envelope (`response.data`), while the workforce services return the payload (`response.data.data`). Match whatever the file you're editing already does.
+
 ---
 
 ## API Layer (`src/api/`)
@@ -154,11 +197,12 @@ Wrapper around `expo-secure-store` with typed keys.
 
 | Export | Purpose |
 |---|---|
-| `StorageKeys` | Enum-like object: `AUTH_TOKEN`, `REFRESH_TOKEN`, `USER_ID`, `PAYOUT_DAY` |
+| `StorageKeys` | Enum-like object: `AUTH_TOKEN`, `REFRESH_TOKEN`, `USER_ID`, `PAYOUT_DAY`, `WORKFORCE` |
 | `setSecureValue(key, value)` | Store a value |
 | `getSecureValue(key)` | Retrieve a value (returns `null` if missing) |
 | `deleteSecureValue(key)` | Delete a single key |
-| `clearAuthStorage()` | Deletes all auth keys (call on logout) |
+| `clearAuthStorage()` | Deletes auth keys only (used on 401 / failed init) |
+| `clearSecureStorage()` | Deletes **every** `StorageKeys` entry. Called in `useLogout`, so the next user on the device doesn't inherit data |
 
 ---
 
@@ -175,6 +219,9 @@ Zod schemas with exported inferred types:
 | `createClientSchema` | New client | `CreateClientData` (in service) |
 | `updateClientSchema` | Edit client | `UpdateClientData` (in service) |
 | `createSiteSchema` | New site | `CreateSiteData` (in service) |
+| (`user.schema.ts`) | Profile update | `UpdateUserProfileFormData` |
+
+> Payload field names must match the **backend** Zod schema, or the backend silently strips them. See `docs/API_CONTRACT.md` → Known Mismatches (address fields).
 
 ---
 

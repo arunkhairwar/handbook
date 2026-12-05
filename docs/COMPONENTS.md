@@ -2,6 +2,8 @@
 
 Reusable components in `src/components/ui/`. Always check here before building new UI.
 
+> Part of the docs index: see `docs/README.md`.
+
 ---
 
 ## Layout & Screen Shell
@@ -128,6 +130,22 @@ Dropdown/picker for selecting a client from the client list.
 ### `collapsible`
 **Path:** `src/components/ui/collapsible.tsx`
 Expandable/collapsible section container.
+
+---
+
+## Form Inputs (`src/components/input/`)
+
+Import from the barrel: `import { TextInput, PhoneInput } from "@/src/components/input";`
+
+### `TextInput`
+**Path:** `src/components/input/TextInput.tsx`
+Form text input. Read the file for its exact props before using it.
+
+### `PhoneInput`
+**Path:** `src/components/input/PhoneInput.tsx`
+Phone number input for the `+91` flow. Pair with `phoneValidation` from `src/schema/auth.schema.ts`.
+
+> `Input` (in `ui/`) and `TextInput` (in `input/`) overlap. Check which one neighbouring screens use and stay consistent.
 
 ---
 

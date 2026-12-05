@@ -2,6 +2,8 @@
 
 Key decisions already present in the codebase that future agents must respect and follow.
 
+> Part of the docs index: see `docs/README.md`. Append new decisions as the next numbered section.
+
 ---
 
 ## 1. Single Axios Instance
@@ -140,3 +142,27 @@ export type CreateFooData = z.infer<typeof createFooSchema>;
 **Why:** Backend expects `countryCode: "+91"` and `mobile: "9876543210"` as separate fields. The app stores and validates the full `+91XXXXXXXXXX` format.
 
 **Convention:** Validate with `phoneValidation` from `src/schema/auth.schema.ts`. Strip in the service layer, not in the UI.
+
+---
+
+## 13. Backend Is a Separate Repo; the Contract Is Documented
+
+**Decision:** The API lives in `../backend` (its own git repo). The app ↔ API contract is recorded in `docs/API_CONTRACT.md`.
+
+**Why:** The app's `ENDPOINTS` and service methods have drifted from the backend before (unimplemented update/delete routes, address field names). Without a written contract, agents end up writing calls to endpoints that don't exist.
+
+**Convention:**
+- Before calling or adding an endpoint, check the backend route file (`../backend/src/modules/<domain>/<domain>.route.ts`) and `API_CONTRACT.md`.
+- Request field names must match the backend Zod schema. Unknown keys are silently stripped.
+- If a change needs backend work, say so explicitly. Don't paper over it in the app.
+- Don't edit `../backend` unless the task asks for backend changes.
+
+---
+
+## 14. Logout Clears All Secure Storage
+
+**Decision:** `useLogout` calls `clearSecureStorage()` (every `StorageKeys` entry), not only `clearAuthStorage()`.
+
+**Why:** Persisted non-auth data (e.g., `WORKFORCE`, `PAYOUT_DAY`) leaked across users on the same device (bug fixed in commit `4ec5504`).
+
+**Convention:** Any new `StorageKeys` entry is automatically cleared on logout. If a key must survive logout, make that an explicit decision and record it here.

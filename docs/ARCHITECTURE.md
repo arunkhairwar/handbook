@@ -4,6 +4,8 @@
 
 SiteKhata is a **React Native** mobile app built with **Expo SDK 56** and **Expo Router** (file-based navigation). It is a construction site management tool for contractors to manage clients, sites, workers, and payments.
 
+> Part of the docs index: see `docs/README.md`. The REST API is a separate repo at `../backend` (Express 5 + Prisma + PostgreSQL). See `docs/BACKEND.md` and `docs/API_CONTRACT.md`.
+
 ---
 
 ## Tech Stack
@@ -76,7 +78,8 @@ Service (src/services/)          ← Plain async functions, no side-effects
   ↓  uses
 axios instance (src/api/)        ← Auth token injection, 401 session expiry
   ↓  hits
-Backend REST API                 ← Base URL in src/api/endpoints.ts
+Backend REST API                 ← ${EXPO_PUBLIC_API_URL}/api/v1  (../backend, see BACKEND.md)
+  route → validate(Zod) → controller → service → validation service → repository → Prisma → PostgreSQL
 ```
 
 **Side effects on mutations:**
@@ -94,6 +97,9 @@ Backend REST API                 ← Base URL in src/api/endpoints.ts
 4. `authStatusAtom` drives routing: `AUTHENTICATED` → `/(home)`, `UNAUTHENTICATED` → `/(auth)/login`.
 5. Login flow: send OTP → verify OTP → token stored → atoms updated → redirected.
 6. 401 response on any non-auth endpoint → `clearAuthStorage()` + redirect to login.
+7. Logout (`useLogout`) → `clearSecureStorage()` wipes every storage key.
+
+Backend side: OTP login, JWT `{ userId }` valid for 7 days, no refresh token. Details in `docs/BACKEND.md` → Authentication.
 
 ---
 
@@ -112,6 +118,7 @@ Backend REST API                 ← Base URL in src/api/endpoints.ts
 |---|---|---|
 | Auth session (user, token, status) | Jotai atoms | `src/atoms/auth.atoms.ts` |
 | Client list | Jotai atom | `src/atoms/client.atoms.ts` |
+| Current workforce (persisted) | Jotai `atomWithStorage` (secure store) | `src/atoms/workforce.atom.ts` |
 | Server data (sites, workers, etc.) | TanStack Query cache | managed by hooks in `src/hooks/` |
 | Phone number across auth screens | Zustand | `src/store/auth.store.ts` |
 | Form state | React Hook Form | local to each screen |

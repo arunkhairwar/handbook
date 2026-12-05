@@ -2,9 +2,17 @@
 
 Where major features, screens, hooks, services, and types live.
 
+> Part of the docs index: see `docs/README.md`. The backend lives in `../backend` (see `docs/BACKEND.md`).
+
 ---
 
 ## Screens (`app/`)
+
+### Root
+| File | Purpose |
+|---|---|
+| `_layout.tsx` | Providers (`QueryClientProvider`), splash, `<Toast>` |
+| `index.tsx` | Entry redirect based on auth status |
 
 ### Auth Group — `app/(auth)/`
 | File | Purpose |
@@ -18,7 +26,7 @@ Where major features, screens, hooks, services, and types live.
 |---|---|
 | `dashboard.tsx` | Home tab: active sites, financial summary, workforce |
 | `payments.tsx` | Payments tab: payment list and management |
-| `profile.tsx` | User profile screen |
+| `profile.tsx` | User profile + work-availability toggle (`useUpdateWorkAvailability`) |
 | `clients/index.tsx` | Client list |
 | `clients/[id].tsx` | Client detail (stub) |
 | `sites/index.tsx` | Sites list with infinite scroll & search |
@@ -69,8 +77,15 @@ See `docs/COMPONENTS.md` for full details.
 - `OutgoingRequestTile` — Outgoing request item card with cancel action.
 - `IncomingRequestTile` — Incoming request item card with accept/reject actions.
 - `RequestTabsHeader` — Segmented switcher between incoming and outgoing tabs.
+- `WorkforceRequestsSheet` — Sheet listing workforce requests.
 
+**Inputs** — `src/components/input/` (barrel: `index.ts`)
+- `TextInput` — Form text input.
+- `PhoneInput` — Phone number input (Indian `+91`).
 
+**Root-level / Expo template leftovers** — `src/components/`
+- `SplashScreenLoader` — Animated splash while auth initializes (in use).
+- `haptic-tab`, `themed-text`, `themed-view`, `external-link`, `parallax-scroll-view`, `hello-wave` — Expo starter-template components. Check whether one is used before you rely on it.
 
 ---
 
@@ -82,15 +97,16 @@ See `docs/COMPONENTS.md` for full details.
 | `useAuthMutations.ts` | `useSendOtp`, `useLogin`, `useRegister`, `useLogout` | Auth mutations |
 | `useClient.ts` | `useClient` (getAllClients, createClient, updateClient, deleteClient) | Client CRUD |
 | `useSite.ts` | `useSites`, `useSiteDetails`, `useCreateSite`, `useUpdateSite`, `useDeleteSite` | Site CRUD |
-| `useWorker.ts` | `useSearchWorkers` | Worker search |
+| `useWorker.ts` | `useSearchWorkers`, `useGetWorkerById` | Worker search / detail |
+| `useUser.ts` | `useUpdateUserProfile`, `useUpdateWorkAvailability` (optimistic) | Profile updates → writes `userAtom` |
 | `useWorkforce.ts` | `useCreateWorkforce`, `useMyWorkforce`, `useWorkforceWorkers` | Workforce management |
 | `useWorkforceRequest.ts` | `useSentWorkforceRequests`, `useIncomingWorkforceRequests`, `useSendWorkforceRequest`, `useUpdateWorkforceRequestStatus`, `useCancelWorkforceRequest` | Workforce requests |
 | `useImagePicker.ts` | `useImagePicker` | Camera/gallery picker |
-
 | `use-color-scheme.ts` | `useColorScheme` | Theme detection |
 | `use-theme-color.ts` | `useThemeColor` | Themed color values |
 
-> **Note:** `useClient` uses Jotai + manual state (older pattern). `useSite` and `useWorker` use TanStack Query (preferred pattern for new hooks).
+> **Note:** `useClient` uses Jotai + manual state (older pattern). `useSite`, `useWorker`, `useWorkforce*` use TanStack Query (preferred pattern for new hooks).
+> `src/hooks/index.ts` is a partial barrel (auth, worker, workforce). Other hooks are imported from their own files.
 
 ---
 
@@ -102,6 +118,11 @@ See `docs/COMPONENTS.md` for full details.
 | `client.service.ts` | `clientService` | `createClient`, `getAllClients`, `getClientById`, `updateClient`, `deleteClient` |
 | `site.service.ts` | `siteService` | `createSite`, `getAllSites`, `getSiteById`, `updateSite`, `deleteSite` |
 | `worker.service.ts` | `workerService` | `searchWorker` |
+| `user.service.ts` | `userService` | `updateProfile`, `updateWorkAvailability` (both `PATCH /users/me`) |
+| `workforce.service.ts` | `workforceService` (default export) | `createWorkforce`, `getMyWorkforce`, `getWorkforceWorkers` |
+| `workforce-request.service.ts` | `workforceRequestService` (default export) | `sendRequest`, `getSentRequests`, `getIncomingRequests`, `updateRequestStatus`, `cancelRequest` |
+
+> Some service methods call endpoints the backend doesn't implement (client/site update & delete). Check `docs/API_CONTRACT.md`.
 
 ---
 
@@ -120,6 +141,7 @@ See `docs/COMPONENTS.md` for full details.
 |---|---|---|
 | `src/atoms/auth.atoms.ts` | Jotai | `authLoadingAtom`, `tokenAtom`, `userAtom`, `authStatusAtom` |
 | `src/atoms/client.atoms.ts` | Jotai | `clientAtom` (client list) |
+| `src/atoms/workforce.atom.ts` | Jotai (`atomWithStorage`, secure-store backed) | `workforceAtom` (persisted current workforce) |
 | `src/store/auth.store.ts` | Zustand | `useAuthFlowStore` (phone number for auth multi-step flow) |
 
 ---
@@ -133,7 +155,7 @@ See `docs/COMPONENTS.md` for full details.
 | `auth.types.ts` | `LoginResponse`, `RegisterResponse`, `VerifyResponse` |
 | `site.types.ts` | `Site`, `SiteDetails`, `SiteAddressDetail`, `CursorPaginatedSitesResponse`, `SiteDetailsResponse` |
 | `client.types.ts` | `Client` |
-| `worker.types.ts` | `WorkerSearchQuery` |
+| `worker.types.ts` | `WorkerSearchQuery`, `WorkerSearchResult`, `WorkerRole`, `Workforce`, `WorkforceWorker`, `WorkforceRequest`, `WorkforceRequestStatus`, `UpdateWorkforceRequestStatusData` |
 | `error.types.ts` | `ApiError` |
 | `index.ts` | Barrel export for all types |
 
@@ -146,6 +168,7 @@ See `docs/COMPONENTS.md` for full details.
 | `auth.schema.ts` | `registerSchema`, `loginSchema`, `verifyOtpSchema`, `phoneValidation` |
 | `client.schema.ts` | `createClientSchema`, `updateClientSchema` |
 | `sites.schema.ts` | `createSiteSchema` |
+| `user.schema.ts` | `UpdateUserProfileFormData` type (schema itself not exported) |
 
 ---
 
@@ -177,7 +200,19 @@ Always import from here instead of writing route strings inline.
 ## Storage (`src/storage/`)
 
 `secure-storage.ts` — wraps `expo-secure-store` with typed keys via `StorageKeys` constant.
-Functions: `setSecureValue`, `getSecureValue`, `deleteSecureValue`, `clearAuthStorage`.
+Keys: `AUTH_TOKEN`, `REFRESH_TOKEN`, `USER_ID`, `PAYOUT_DAY`, `WORKFORCE`.
+Functions: `setSecureValue`, `getSecureValue`, `deleteSecureValue`, `clearAuthStorage` (auth keys only), `clearSecureStorage` (all keys; use on logout so data doesn't leak to the next user on the device).
+
+---
+
+## Other root-level files
+
+| Path | Purpose |
+|---|---|
+| `store/mockStore.ts` | Legacy mock data. Not the Zustand store (that's `src/store/`) |
+| `types.ts` | Legacy root types. Prefer `src/types/` |
+| `global.css`, `tailwind.config.js` | NativeWind setup |
+| `.env` → `EXPO_PUBLIC_API_URL` | Backend origin (app appends `/api/v1`) |
 
 ---
 
