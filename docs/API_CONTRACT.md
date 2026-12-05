@@ -1,6 +1,7 @@
 # API Contract (App ↔ Backend)
 
 Endpoint-by-endpoint map between `src/api/endpoints.ts` (app) and `../backend/src/modules/*/*.route.ts` (backend).
+The backend's own reference is authoritative: `../backend/docs/API_REFERENCE.md`. Known backend bugs are listed in `../backend/docs/KNOWN_ISSUES.md`.
 Base URL: `${EXPO_PUBLIC_API_URL}/api/v1`. Every route except auth needs `Authorization: Bearer <jwt>`.
 
 **Before calling an endpoint from the app, confirm that it exists in the backend route file.** The app's `ENDPOINTS` object lists some routes the backend does not implement.
@@ -29,12 +30,12 @@ Last verified against both repos: 2026-12-05.
 | `GET /sites/:id` | ✅ | `siteService.getSiteById` | — | site + `profile.address` |
 | `PATCH/PUT /sites/:id` | ❌ **missing** | `siteService.updateSite` | — | — |
 | `DELETE /sites/:id` | ❌ **missing** | `siteService.deleteSite` | — | — |
-| `GET /workers/search` | ✅ cursor | `workerService.searchWorker` | `?q&mobile&name&address&limit&cursor` | users with `availableForWork=true`, excluding the caller; each includes `workforceRequestsAsReceiver[0].status` (the caller's latest request to them) |
+| `GET /workers/search` | ✅ cursor | `workerService.searchWorker` | `?q&mobile&name&address&limit&cursor` | users with `availableForWork=true`, excluding the caller; each includes `workforceStatus` (the status of the caller's latest request to them, or `null`). The app doesn't read it yet |
 | `GET /workers/:id` | ✅ | `useGetWorkerById` | — | user full profile |
 | `POST /workforces` | ✅ | `workforceService.createWorkforce` | `{ name?, maxMemberCount? }` | workforce (403 if one already exists) |
 | `GET /workforces` | ✅ | `workforceService.getMyWorkforce` | — | **single** workforce object, or `undefined` |
 | `GET /workforces/:workforceId/workers` | ✅ | `workforceService.getWorkforceWorkers` | — | `WorkforceWorker[]` |
-| `POST /workforce-workers` | ✅ (no validation) | — | `{ role, wage, workforceId, userId }` | workforce worker |
+| `POST /workforce-workers` | ✅ (no Zod / no ownership check) | — | `{ role, wage, workforceId, userId }` | workforce worker |
 | `POST /workforce-requests` | ✅ | `workforceRequestService.sendRequest` | `{ receiverId(ulid), workforceId(ulid) }` | request |
 | `PATCH /workforce-requests` | ✅ | `workforceRequestService.updateRequestStatus` | `{ requestId, status: ACCEPTED\|REJECTED, reason? }` | request. Receiver only, and only while PENDING |
 | `DELETE /workforce-requests/:requestId` | ✅ | `workforceRequestService.cancelRequest` | — | deleted request. Sender only, and only while PENDING |

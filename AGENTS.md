@@ -27,6 +27,13 @@ Before changing **anything**, open **`docs/README.md`**. It's the docs index, wi
 
 ## Core Rules for AI Agents
 
+### No Hallucination, No Over-Engineering
+- **Never invent business rules.** A rule exists only if it's in the code or in `../backend/docs/BUSINESS_LOGIC.md`. If it's missing, **ask the user**.
+- **Never invent endpoints, fields, or response shapes.** Verify them in `docs/API_CONTRACT.md` / `../backend/docs/API_REFERENCE.md` or the source.
+- Read the file before stating how something works. If docs and code disagree, the code wins, and you fix the doc.
+- Don't add abstractions, generic wrappers, new libraries, or "future-proof" options unless asked. Build the smallest change that fits the existing pattern.
+- Don't fix known issues (`docs/API_CONTRACT.md` → Known Mismatches, `../backend/docs/KNOWN_ISSUES.md`) as a side effect. Mention them instead.
+
 ### 1. Search Before Creating
 - **ALWAYS** search for existing functionality before writing new code.
 - Check `src/components/ui/` for reusable UI primitives.

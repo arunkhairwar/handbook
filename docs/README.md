@@ -17,7 +17,8 @@ The rules (what you must or must not do) are in `../AGENTS.md`. These docs descr
 | 5 | `COMPONENTS.md` | Before building any UI | Reusable UI primitives in `src/components/ui/` |
 | 6 | `UTILITIES.md` | Before writing hooks, services, or helpers | Existing hooks, services, storage, `cn`, `queryClient` |
 | 7 | `API_CONTRACT.md` | Before calling or adding **any** API endpoint | Endpoint table (app ↔ backend), envelopes, **known mismatches** |
-| 8 | `BACKEND.md` | When a change touches the API, data model, or auth | The `../backend` repo: stack, modules, pipeline, Prisma models, conventions |
+| 8 | `BACKEND.md` | When a change touches the API, data model, or auth | Summary of the `../backend` repo. Full docs: `../backend/docs/README.md` |
+| 9 | `../backend/docs/BUSINESS_LOGIC.md` | Before any feature or behaviour change | Business rules as implemented + confirmed by the product owner, and open questions |
 
 ## Task → Docs Cheat Sheet
 

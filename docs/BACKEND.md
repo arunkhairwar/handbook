@@ -8,6 +8,8 @@ sitekhata/
   backend/    ← REST API (Express 5 + Prisma 7 + PostgreSQL)
 ```
 
+> **Authoritative backend docs live in the backend repo:** `../backend/CLAUDE.md` → `../backend/docs/README.md` (ARCHITECTURE, API_REFERENCE, DATA_MODEL, BUSINESS_LOGIC, CONVENTIONS, DECISIONS, KNOWN_ISSUES). This file is a summary for app developers. If the two disagree, the backend docs (and code) win.
+
 Changes to the API contract usually need edits in **both** repos. See `docs/API_CONTRACT.md` for the endpoint-by-endpoint contract and the known mismatches.
 
 ---
@@ -203,7 +205,7 @@ Other rules seen in the code:
 
 ## Known Backend Gaps
 - No update/delete routes for clients or sites, and no `GET /clients/:id`.
-- `POST /workforce-workers` has no `validate()` and no ownership check.
+- `POST /workforce-workers` has no `validate()` and no ownership check (the service does check that the workforce exists and the worker isn't a duplicate).
 - `GET /sites/:id` does not check that the site belongs to the caller.
 - The site/user address schema (`common/schemas/text-schema.ts → addressSchema`) uses `street` instead of `addressLine1/2`. See API_CONTRACT.md.
 - No SMS provider (OTP only logged), no refresh tokens, no tests.
